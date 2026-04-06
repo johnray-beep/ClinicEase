@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicEase — Patient Information & Appointment Management</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="clinicease.css" />
+</head>
+
+<body>
+
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="login-logo-icon">🏥</div>
+        <h1>ClinicEase</h1>
+      </div>
+      <div style="margin-bottom:18px;">
+        <div class="form-label">Login as</div>
+        <div class="role-select-wrap">
+          <div class="role-btn active" data-role="admin"   onclick="selectRole(this)"><span class="ri">🛡️</span>Admin</div>
+          <div class="role-btn"        data-role="staff"   onclick="selectRole(this)"><span class="ri">👨‍⚕️</span>Staff</div>
+          <div class="role-btn"        data-role="patient" onclick="selectRole(this)"><span class="ri">🧑</span>Patient</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="login-user" type="text" placeholder="Enter username" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="login-pass" type="password" placeholder="Enter password" />
+      </div>
+      <p class="login-error" id="login-error">Please enter username and password.</p>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <div class="app-layout">
+
+      <!-- SIDEBAR -->
+      <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-logo-icon">🏥</div>
+          <span class="sidebar-brand">ClinicEase</span>
+        </div>
+        <div class="sidebar-role-badge" id="sidebar-role-label">Admin Panel</div>
+        <div class="sidebar-nav" id="sidebar-nav"></div>
+        <div class="sidebar-footer">
+          <div class="user-chip">
+            <div class="user-avatar" id="user-avatar-sb">A</div>
+            <div class="user-info">
+              <div class="user-name"       id="user-name-sb">Admin User</div>
+              <div class="user-role-label" id="user-role-sb">Administrator</div>
+            </div>
+            <button class="logout-btn" title="Logout" onclick="doLogout()">⏻ Logout</button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- MAIN -->
+      <div class="main-content">
+        <div class="topbar">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <button class="hamburger" onclick="toggleSidebar()">☰</button>
+            <span class="topbar-title" id="topbar-title">Dashboard</span>
+          </div>
+          <div class="topbar-right">
+            <button class="notif-btn" onclick="navigate('notifications')">
+              🔔<span class="notif-dot" id="notif-dot"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div class="page active" id="page-dashboard">
+          <div class="stats-grid" id="stats-grid"></div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Today's Appointments</span>
+                <button class="btn btn-teal btn-sm" onclick="navigate('appointments')">View All</button>
+              </div>
+              <div class="card-body" id="dash-appts"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">Recent Notifications</span></div>
+              <div class="card-body" id="dash-notifs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCOUNTS -->
+        <div class="page" id="page-accounts">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">User Accounts</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div class="search-wrap">
+                  <span class="search-icon">🔍</span>
+                  <input class="form-input search-input" type="text" placeholder="Search accounts..."
+                    oninput="filterAccounts(this.value)"
+                    style="width:180px;padding:8px 10px 8px 32px;font-size:13px;" />
+                </div>
+                <button class="btn btn-teal btn-sm" onclick="openModal('modal-account')">+ Add User</button>
+              </div>
+            </div>
+            <div id="role-filter-bar" style="display:flex;gap:6px;padding:0 0 14px;flex-wrap:wrap;">
+              <button class="appt-tab active" data-role="all"     onclick="setRoleFilter('all',this)">All</button>
+              <button class="appt-tab"        data-role="admin"   onclick="setRoleFilter('admin',this)">🛡️ Admin</button>
+              <button class="appt-tab"        data-role="staff"   onclick="setRoleFilter('staff',this)">👨‍⚕️ Staff</button>
+              <button class="appt-tab"        data-role="patient" onclick="setRoleFilter('patient',this)">🧑 Patient</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PATIENTS -->
+        <div class="page" id="page-patients">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Patient Records</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <div class="search-wrap">
+                  <span class="search-icon">🔍</span>
+                  <input class="form-input search-input" type="text" placeholder="Search patients..."
+                    oninput="filterPatients(this.value)"
+                    style="width:180px;padding:8px 10px 8px 32px;font-size:13px;" />
+                </div>
+                <button class="btn btn-teal btn-sm" id="add-patient-btn" onclick="openModal('modal-patient')">+ Add Patient</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+              <button class="btn btn-outline" onclick="exportPatientsAsJSON()">📥 Export JSON</button>
+              <button class="btn btn-outline" onclick="exportPatientsAsCSV()">📥 Export CSV</button>
+              <label class="btn btn-outline" style="cursor:pointer;margin:0;">
+                📤 Import File
+                <input type="file" accept=".json,.csv" onchange="importPatientsFromFile(this.files[0])" style="display:none;">
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Patient</th><th>Age</th><th>Gender</th><th>Contact</th><th>Last Visit</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="patients-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- MESSAGES -->
+        <div class="page" id="page-messages">
+          <div class="msg-layout">
+            <div class="msg-contacts">
+              <div style="padding:10px;border-bottom:1px solid var(--border);">
+                <div class="search-wrap">
+                  <span class="search-icon">🔍</span>
+                  <input type="text" class="form-input search-input" placeholder="Search person..."
+                    oninput="filterContacts(this.value)" />
+                </div>
+              </div>
+              <div id="msg-contacts-list"></div>
+            </div>
+            <div class="msg-chat">
+              <div class="msg-chat-header">
+                <div class="msg-contact-av av-teal" id="msg-chat-av">?</div>
+                <div>
+                  <div class="msg-contact-name" id="msg-chat-name">Select a conversation</div>
+                  <div style="font-size:11px;color:var(--muted)">Active now</div>
+                </div>
+              </div>
+              <div class="msg-messages" id="msg-messages"></div>
+              <div class="msg-input-row">
+                <label class="btn btn-outline btn-sm" title="Attach photo (max 2MB)" style="cursor:pointer;">
+                  📎<input type="file" accept="image/*" style="display:none;" onchange="attachPhoto(this)" />
+                </label>
+                <input class="msg-text-input" id="msg-input" type="text"
+                  placeholder="Type a message… (max 800 chars)" maxlength="800" />
+                <button class="msg-send-btn" onclick="sendMessage()">➤</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- APPOINTMENTS -->
+        <div class="page" id="page-appointments">
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <div class="cal-nav">
+                  <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+                  <span class="card-title" id="cal-month-label">April 2026</span>
+                  <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+                </div>
+                <button class="btn btn-teal btn-sm" id="add-appt-btn" onclick="openModal('modal-appt')">+ Schedule</button>
+              </div>
+              <div class="card-body">
+                <div class="cal-grid" id="cal-grid"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">Appointment List</span></div>
+              <div style="display:flex;gap:6px;padding:0 16px 12px;flex-wrap:wrap;">
+                <button class="btn btn-sm appt-tab active" data-status="all"         onclick="filterAppts('all')">All</button>
+                <button class="btn btn-sm appt-tab"        data-status="Pending"     onclick="filterAppts('Pending')">🕐 Pending</button>
+                <button class="btn btn-sm appt-tab"        data-status="Confirmed"   onclick="filterAppts('Confirmed')">✅ Confirmed</button>
+                <button class="btn btn-sm appt-tab"        data-status="Rescheduled" onclick="filterAppts('Rescheduled')">🔄 Rescheduled</button>
+                <button class="btn btn-sm appt-tab"        data-status="Denied"      onclick="filterAppts('Denied')">❌ Denied</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Patient</th><th>Date</th><th>Time</th><th>Notes</th><th>Status</th><th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="appts-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NOTIFICATIONS -->
+        <div class="page" id="page-notifications">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Notifications</span>
+              <button class="btn btn-outline btn-sm" onclick="markAllRead()">Mark all as read</button>
+            </div>
+            <div class="card-body" id="notif-list"></div>
+          </div>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="page" id="page-reports">
+
+          <!-- Row 1: Visit chart + Summary -->
+          <div class="two-col" style="margin-bottom:20px;">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Patient Visits</span>
+                <select class="form-input" style="width:auto;padding:6px 28px 6px 10px;font-size:12px;"
+                  onchange="renderReports(this.value)" id="report-period-select">
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly" selected>Monthly</option>
+                </select>
+              </div>
+              <div class="card-body">
+                <div class="chart-bar-wrap" id="report-chart"></div>
+                <div style="height:8px;"></div>
+                <div style="display:flex;justify-content:space-between;padding:0 8px;">
+                  <span style="font-size:12px;color:var(--muted)">Period</span>
+                  <span style="font-size:12px;color:var(--muted)">Visits</span>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Summary</span>
+                <button class="btn btn-outline btn-sm" onclick="exportReportAsCSV()">📥 Export CSV</button>
+              </div>
+              <div class="card-body" id="report-summary"></div>
+            </div>
+          </div>
+
+          <!-- Row 2: Full-width analytics -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Analytics</span>
+              <span style="font-size:12px;color:var(--muted);">Appointments · Patients · Activity</span>
+            </div>
+            <div class="card-body" id="report-analytics"></div>
+          </div>
+
+        </div>
+        <!-- /REPORTS -->
+
+      </div><!-- /main-content -->
+    </div><!-- /app-layout -->
+  </div><!-- /app -->
+
+
+  <!-- ══════════════════════════════════════════════
+       MODALS
+  ══════════════════════════════════════════════ -->
+
+  <!-- MODAL: Add Account -->
+  <div class="modal-overlay" id="modal-account">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Add User Account</span>
+        <button class="modal-close" onclick="closeModal('modal-account')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="acc-fname" type="text" placeholder="Juan" /></div>
+          <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="acc-lname" type="text" placeholder="Dela Cruz" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Username</label><input class="form-input" id="acc-username" type="text" placeholder="juandc" /></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Role</label>
+            <select class="form-input" id="acc-role">
+              <option>Admin</option><option>Staff</option><option>Patient</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-input" id="acc-status">
+              <option>Active</option><option>Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="acc-pass" type="password" placeholder="••••••••" /></div>
+          <div class="form-group"><label class="form-label">Confirm Password</label><input class="form-input" id="acc-cpass" type="password" placeholder="••••••••" /></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-account')">Cancel</button>
+        <button class="btn btn-teal"    onclick="addAccount()">Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Account -->
+  <div class="modal-overlay" id="modal-edit-account">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Edit Account</span>
+        <button class="modal-close" onclick="closeModal('modal-edit-account')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-acc-docid" />
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="edit-acc-fname" type="text" /></div>
+          <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="edit-acc-lname" type="text" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Username</label><input class="form-input" id="edit-acc-username" type="text" /></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Role</label>
+            <select class="form-input" id="edit-acc-role"><option>Admin</option><option>Staff</option><option>Patient</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select class="form-input" id="edit-acc-status"><option>Active</option><option>Inactive</option></select>
+          </div>
+        </div>
+        <div style="background:var(--bg);padding:12px;border-radius:8px;margin-bottom:16px;">
+          <div class="form-label" style="margin-bottom:8px;font-weight:600;">Current Password</div>
+          <div class="form-group" style="position:relative;">
+            <input class="form-input" id="edit-acc-current-pass" type="password" placeholder="••••••••" readonly
+              style="background:#f5f5f5;cursor:not-allowed;padding-right:40px;" />
+            <button type="button" class="btn btn-outline btn-sm"
+              onclick="togglePasswordVisibility('edit-acc-current-pass')"
+              style="position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:4px 8px;border:none;background:transparent;cursor:pointer;font-size:16px;">👁️</button>
+          </div>
+          <small style="color:var(--muted);font-size:11px;margin-top:4px;display:block;">Current password (read-only)</small>
+        </div>
+        <div style="background:#fee2e2;padding:12px;border-radius:8px;border-left:4px solid #dc2626;">
+          <div class="form-label" style="margin-bottom:8px;font-weight:600;color:#991b1b;">🔐 Reset Password (Optional)</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">New Password</label><input class="form-input" id="edit-acc-new-pass" type="password" placeholder="Leave blank to keep current" /></div>
+            <div class="form-group"><label class="form-label">Confirm Password</label><input class="form-input" id="edit-acc-new-cpass" type="password" placeholder="Confirm new password" /></div>
+          </div>
+          <small style="color:#991b1b;font-size:11px;">Leave blank if you don't want to change the password.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-edit-account')">Cancel</button>
+        <button class="btn btn-teal"    onclick="saveEditAccount()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Patient -->
+  <div class="modal-overlay" id="modal-patient">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Add Patient Record</span>
+        <button class="modal-close" onclick="closeModal('modal-patient')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="pt-fname" type="text" placeholder="Maria" /></div>
+          <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="pt-lname" type="text" placeholder="Santos" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input class="form-input" id="pt-dob" type="date" onchange="validateDOB()" />
+            <small id="dob-error" style="color:#dc2626;font-size:11px;display:none;margin-top:4px;">Age cannot exceed 120 years</small>
+          </div>
+          <div class="form-group"><label class="form-label">Gender</label>
+            <select class="form-input" id="pt-gender"><option>Female</option><option>Male</option><option>Other</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contact Number</label>
+          <input class="form-input" id="pt-contact" type="text" placeholder="09XX XXX XXXX" maxlength="11" oninput="formatPhoneNumber(this)" />
+          <small class="phone-error" style="color:#dc2626;font-size:11px;display:none;margin-top:4px;">Phone number must be exactly 11 digits</small>
+        </div>
+        <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="pt-address" type="text" placeholder="Barangay, City, Province" /></div>
+        <div class="form-group">
+          <label class="form-label">Medical History / Notes</label>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <textarea class="form-input" id="pt-history" placeholder="Known allergies, conditions, medications…" style="flex:1;"></textarea>
+            <label class="btn btn-outline" style="cursor:pointer;padding:8px 12px;white-space:nowrap;height:fit-content;">
+              📄 Import
+              <input type="file" accept=".txt,.pdf" onchange="importMedicalHistory(this.files[0])" style="display:none;" />
+            </label>
+          </div>
+          <small style="color:var(--muted);font-size:11px;">Supports .txt and .pdf files</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-patient')">Cancel</button>
+        <button class="btn btn-teal"    onclick="addPatient()">Save Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Patient -->
+  <div class="modal-overlay" id="modal-edit-patient">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Edit Patient Record</span>
+        <button class="modal-close" onclick="closeModal('modal-edit-patient')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-pt-id" />
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">First Name</label><input class="form-input" id="edit-pt-fname" type="text" /></div>
+          <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" id="edit-pt-lname" type="text" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Date of Birth</label>
+            <input class="form-input" id="edit-pt-dob" type="date" />
+          </div>
+          <div class="form-group"><label class="form-label">Gender</label>
+            <select class="form-input" id="edit-pt-gender">
+              <option>Female</option><option>Male</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contact Number</label>
+          <input class="form-input" id="edit-pt-contact" type="text" maxlength="11" oninput="formatPhoneNumber(this)" />
+          <small class="phone-error" style="color:#dc2626;font-size:11px;display:none;margin-top:4px;">Phone number must be exactly 11 digits</small>
+        </div>
+        <div class="form-group"><label class="form-label">Address</label><input class="form-input" id="edit-pt-address" type="text" /></div>
+        <div class="form-group">
+          <label class="form-label">Medical History / Notes</label>
+          <textarea class="form-input" id="edit-pt-history" style="min-height:80px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-edit-patient')">Cancel</button>
+        <button class="btn btn-teal"    onclick="saveEditPatient()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Appointment -->
+  <div class="modal-overlay" id="modal-appt">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Schedule Appointment</span>
+        <button class="modal-close" onclick="closeModal('modal-appt')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Patient</label>
+          <select class="form-input" id="appt-patient" style="width:100%;"></select>
+          <input type="text" id="appt-patient-display" class="form-input" style="display:none;" readonly />
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="appt-date" type="date" /></div>
+          <div class="form-group"><label class="form-label">Time</label><input class="form-input" id="appt-time" type="time" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Reason / Notes</label><textarea class="form-input" id="appt-notes" placeholder="Purpose of visit…"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-appt')">Cancel</button>
+        <button class="btn btn-teal"    onclick="addAppointment()">Confirm Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Reschedule Appointment -->
+  <div class="modal-overlay" id="modal-reschedule">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">Reschedule Appointment</span>
+        <button class="modal-close" onclick="closeModal('modal-reschedule')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="reschedule-docid" />
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">New Date</label><input class="form-input" id="reschedule-date" type="date" /></div>
+          <div class="form-group"><label class="form-label">New Time</label><input class="form-input" id="reschedule-time" type="time" /></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-reschedule')">Cancel</button>
+        <button class="btn btn-teal"    onclick="saveReschedule()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Patient Detail -->
+  <div class="modal-overlay" id="modal-patient-detail">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" id="pt-detail-name">Patient Details</span>
+        <button class="modal-close" onclick="closeModal('modal-patient-detail')">✕</button>
+      </div>
+      <div class="modal-body" id="pt-detail-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" onclick="alert('Exported as PDF!')">⬇ Export PDF</button>
+        <button class="btn btn-outline" onclick="closeModal('modal-patient-detail')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase (module — must load first) -->
+  <script type="module" src="firebase.js"></script>
+
+  <!-- Shared state & constants (no dependencies) -->
+  <script src="State.js"></script>
+
+  <!-- Firestore helpers — seeding, listeners, migration -->
+  <script src="Firebase helpers.js"></script>
+
+  <!-- Page modules (depend on state + firebase-helpers) -->
+  <script src="Dashboard.js"></script>
+  <script src="Accounts.js"></script>
+  <script src="Patients.js"></script>
+  <script src="Messages.js"></script>
+  <script src="Appointments.js"></script>
+  <script src="Notifications.js"></script>
+  <script src="Reports.js"></script>
+
+  <!-- Auth & navigation (calls render functions, so must load last) -->
+  <script src="Auth.js"></script>
+
+</body>
+
+</html>
